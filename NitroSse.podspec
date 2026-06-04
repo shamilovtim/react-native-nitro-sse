@@ -11,7 +11,7 @@ Pod::Spec.new do |s|
   s.authors      = package["author"]
 
   s.platforms    = { :ios => min_ios_version_supported, :osx => "10.15" }
-  s.source       = { :git => "https://github.com/IAmTester35/react-native-nitro-sse.git", :tag => "#{s.version}" }
+  s.source       = { :git => "https://github.com/shamilovtim/react-native-nitro-sse.git", :tag => "#{s.version}" }
 
   s.source_files = [
     "ios/*.{h,m,mm,swift}",

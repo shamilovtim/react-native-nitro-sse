@@ -21,9 +21,9 @@ Traditional EventSource libraries run on the JS thread or use the legacy React N
 ## Installation
 
 ```sh
-yarn add react-native-nitro-sse react-native-nitro-modules
+yarn add @shamilovtim/react-native-nitro-sse react-native-nitro-modules
 # or
-npm install react-native-nitro-sse react-native-nitro-modules
+npm install @shamilovtim/react-native-nitro-sse react-native-nitro-modules
 ```
 
 > [!NOTE]  
@@ -51,7 +51,7 @@ npm install react-native-nitro-sse react-native-nitro-modules
 ## Usage
 
 ```tsx
-import { createNitroSse } from 'react-native-nitro-sse';
+import { createNitroSse } from '@shamilovtim/react-native-nitro-sse';
 
 const sse = createNitroSse();
 

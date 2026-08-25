@@ -1,6 +1,6 @@
 {
   "name": "@shamilovtim/react-native-nitro-sse",
-  "version": "2.4.2",
+  "version": "2.4.2-shamilovtim.0",
   "description": "High-performance Server-Sent Events (SSE) for React Native, powered by Nitro Modules.",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",

@@ -32,6 +32,7 @@ class NitroSse: HybridNitroSseSpec {
     
     private var eventSource: EventSource?
     private var config: SseConfig?
+    private var requestInterceptor: (() -> Promise<Promise<Dictionary<String, String>>>)?
     private var isRunning: Bool = false
     private var isDispatcherDestroyed: Bool = false
     internal var connectionAttemptVersion: Int = 0
@@ -78,7 +79,8 @@ class NitroSse: HybridNitroSseSpec {
     /// Configures the SSE client parameters, event buffer, backoff strategy, and lifecycle observers.
     func setup(config: SseConfig, onEvent: @escaping ((_ events: [SseEvent]) -> Void)) throws {
         dispatcher.async {
-            self.config = config
+            self.requestInterceptor = config.onBeforeRequest
+            self.config = config.copyWith(onBeforeRequest: .some(nil))
             
             self.eventBuffer.configure(
                 batchingIntervalMs: config.batchingIntervalMs ?? 0,
@@ -121,7 +123,7 @@ class NitroSse: HybridNitroSseSpec {
     func updateHeaders(headers: [String: String]) throws {
         dispatcher.async {
             guard let config = self.config else { return }
-            self.config = config.copyWith(headers: headers)
+            self.config = config.copyWith(headers: headers, onBeforeRequest: .some(nil))
             print("[NitroSse] Headers updated for subsequent connections.")
         }
     }
@@ -321,7 +323,7 @@ class NitroSse: HybridNitroSseSpec {
         dispatcher.assertOnQueue()
         guard isRunning, let config = config, attemptVersion == self.connectionAttemptVersion else { return }
 
-        if let interceptor = config.onBeforeRequest {
+        if let interceptor = requestInterceptor {
             
             let capturedConfig = config
             // Reference-type completion flag to prevent races between interceptor promise resolution and connection timeout.
@@ -352,7 +354,7 @@ class NitroSse: HybridNitroSseSpec {
                             for (k, v) in newHeaders {
                                 mergedHeaders[k] = v
                             }
-                            self.config = currentConfig.copyWith(headers: mergedHeaders)
+                            self.config = currentConfig.copyWith(headers: mergedHeaders, onBeforeRequest: .some(nil))
                             self.performEstablishConnection(attemptVersion: attemptVersion)
                         }
                     }
@@ -595,7 +597,7 @@ extension NitroSse: SseConnectionDelegate {
 
             // HTTP 401/403 Auth errors trigger token refresh via onBeforeRequest interceptor up to maxAuthRetries.
             if statusCode == 401 || statusCode == 403 {
-                if self.config?.onBeforeRequest == nil {
+                if self.requestInterceptor == nil {
                     self.failAndStop(message: "Auth Error (\(statusCode)) - No interceptor provided. Stopping.", statusCode: Double(statusCode))
                     return
                 }

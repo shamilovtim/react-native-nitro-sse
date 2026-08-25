@@ -48,6 +48,34 @@ class NitroSseCoordinatorTests: XCTestCase {
         XCTAssertFalse(sse.isConnected())
         XCTAssertEqual(try! sse.getState(), .closed)
     }
+
+    func testRequestInterceptorIsNotEmbeddedInCopiedConfig() {
+        let dispatcher = MockSseDispatcher()
+        let sse = NitroSse(dispatcher: dispatcher)
+        var interceptorCalls = 0
+        let config = createMockConfig().copyWith(onBeforeRequest: {
+            interceptorCalls += 1
+            return Promise<Promise<Dictionary<String, String>>>.async {
+                return Promise<Dictionary<String, String>>.async { [:] }
+            }
+        })
+
+        try! sse.setup(config: config) { _ in }
+        for index in 0..<10 {
+            try! sse.updateHeaders(headers: ["X-Test": "\(index)"])
+        }
+
+        let storedConfigValue = Mirror(reflecting: sse).children.first { $0.label == "config" }?.value
+        let storedConfig = storedConfigValue.flatMap {
+            Mirror(reflecting: $0).children.first?.value as? SseConfig
+        }
+        XCTAssertNotNil(storedConfig)
+        XCTAssertNil(storedConfig?.onBeforeRequest)
+
+        try! sse.start()
+        XCTAssertEqual(interceptorCalls, 1)
+        sse.stop()
+    }
     
     func testCoordinatorRestartAndFlush() {
         let dispatcher = MockSseDispatcher()
